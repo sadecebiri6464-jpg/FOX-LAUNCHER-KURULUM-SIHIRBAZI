@@ -7,6 +7,7 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
+import urllib.parse
 import urllib.request
 
 # GitHub Repo & Commit Bilgileri
@@ -162,21 +163,18 @@ class FoxSetupWizard:
         except Exception:
             pass
 
-        # Kurulum Öncesi Ayar Değişkenleri (Varsayılan kaynak dosya konumu: .minecraft\flc_app)
         default_app_dir = os.path.join(self.mc_dir, "flc_app")
         self.install_dir_var = tk.StringVar(value=default_app_dir)
         self.default_user_var = tk.StringVar(value="Thefoxx20")
         self.default_ram_var = tk.StringVar(value="4096")
         self.default_loader_var = tk.StringVar(value="fabric")
 
-        # Otomatik Güncelleme & Bildirim Tercihleri
         self.auto_update_check_var = tk.BooleanVar(value=True)
         self.auto_update_ask_var = tk.BooleanVar(value=True)
         self.notify_update_var = tk.BooleanVar(value=True)
         self.notify_mod_done_var = tk.BooleanVar(value=True)
         self.notify_game_state_var = tk.BooleanVar(value=False)
 
-        # Başlangıç & Uygulama Ayarları
         self.win_startup_var = tk.BooleanVar(value=False)
         self.silent_launch_var = tk.BooleanVar(value=True)
         self.auto_open_after_var = tk.BooleanVar(value=False)
@@ -235,7 +233,6 @@ class FoxSetupWizard:
                         foreground=self.text_main, arrowcolor=self.accent_fox, borderwidth=0)
 
     def _build_ui(self):
-        # 1. ÜST BAŞLIK ÇUBUĞU
         header = tk.Frame(self.root, bg=self.bg_card, padx=22, pady=12)
         header.pack(side="top", fill="x")
 
@@ -266,7 +263,6 @@ class FoxSetupWizard:
             font=("Segoe UI", 9), fg=self.text_muted, bg=self.bg_card
         ).pack(anchor="w", pady=(3, 0))
 
-        # 2. ALT NAVİGASYON ÇUBUĞU
         self.bottom_nav = tk.Frame(self.root, bg=self.bg_card, padx=22, pady=12)
         self.bottom_nav.pack(side="bottom", fill="x")
 
@@ -308,7 +304,6 @@ class FoxSetupWizard:
         )
         self.launch_now_btn.pack(side="left", fill="x", expand=True, padx=(10, 0))
 
-        # 3. ORTA İÇERİK ALANI
         self.container = tk.Frame(self.root, bg=self.bg_main, padx=20, pady=12)
         self.container.pack(side="top", fill="both", expand=True)
 
@@ -320,7 +315,6 @@ class FoxSetupWizard:
 
         self.settings_page.pack(fill="both", expand=True)
 
-    # --- AŞAMA 1: KURULUM ÖNCESİ AYARLAR SEKMESİ ---
     def _build_settings_page(self):
         grid = tk.Frame(self.settings_page, bg=self.bg_main)
         grid.pack(fill="both", expand=True)
@@ -328,7 +322,6 @@ class FoxSetupWizard:
         grid.columnconfigure(1, weight=1)
         grid.rowconfigure(0, weight=1)
 
-        # SOL KOLON
         left_card = tk.Frame(grid, bg=self.bg_card, padx=14, pady=12)
         left_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8), pady=(0, 10))
 
@@ -358,7 +351,6 @@ class FoxSetupWizard:
             self.notify_game_state_var, "Minecraft süreci kapanınca uyarı verir."
         )
 
-        # SAĞ KOLON
         right_card = tk.Frame(grid, bg=self.bg_card, padx=14, pady=12)
         right_card.grid(row=0, column=1, sticky="nsew", padx=(8, 0), pady=(0, 10))
 
@@ -380,7 +372,6 @@ class FoxSetupWizard:
             self.auto_open_after_var, "Kurulum tamamlanınca otomatik başlatır."
         )
 
-        # Masaüstü Kısayol Bilgi Kutusu (Zorunlu ve Kalıcı)
         shortcut_info = tk.Frame(right_card, bg="#11161f", padx=10, pady=8)
         shortcut_info.pack(fill="x", pady=(8, 0))
         tk.Label(
@@ -393,7 +384,6 @@ class FoxSetupWizard:
             font=("Segoe UI", 7), fg=self.text_muted, bg="#11161f", anchor="w", justify="left", wraplength=330
         ).pack(fill="x", pady=(2, 0))
 
-        # ALT KART: Kurulum Konumu & Varsayılan Oyun Ayarları
         bottom_card = tk.Frame(self.settings_page, bg=self.bg_card, padx=14, pady=12)
         bottom_card.pack(fill="x")
         bottom_card.columnconfigure(0, weight=2)
@@ -501,7 +491,6 @@ class FoxSetupWizard:
         self.stage1_nav_frame.pack(fill="x")
         self.stage_badge.config(text="AŞAMA 1 / 2 — Kurulum Öncesi Ayarlar", bg="#431407", fg="#fed7aa")
 
-    # --- AŞAMA 2: KURULUM EKRANI ---
     def _build_install_page(self):
         info_box = tk.Frame(self.install_page, bg=self.bg_card, padx=16, pady=12)
         info_box.pack(fill="x", pady=(0, 12))
@@ -574,11 +563,9 @@ class FoxSetupWizard:
         return py_exe
 
     def _create_desktop_fox_shortcut(self):
-        """Masaüstüne .bat değil, tilki ikonlu gerçek 'Fox Launcher' (.lnk) kısayolu oluşturur."""
         write_fox_ico_file(self.ico_path)
         os.makedirs(self.desktop_dir, exist_ok=True)
 
-        # Varsa eski .bat dosyasını temizle
         old_bat = os.path.join(self.desktop_dir, "FoxLauncher_Baslat.bat")
         if os.path.isfile(old_bat):
             try:
@@ -673,8 +660,12 @@ class FoxSetupWizard:
             json.dump(existing, f, ensure_ascii=False, indent=2)
         self.log(f"[AYARLAR] Tercihler kaydedildi: {config_path}")
 
+    def _make_raw_url(self, ref, path):
+        encoded_path = urllib.parse.quote(path.lstrip("/"), safe="/")
+        return f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{ref}/{encoded_path}"
+
     def _fetch_code_from_github(self):
-        headers = {"User-Agent": "FLC-SetupWizard/2.2"}
+        headers = {"User-Agent": "FLC-SetupWizard/2.3"}
         api_urls = [
             f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/commits/{TARGET_COMMIT}",
             f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/git/trees/main?recursive=1",
@@ -694,47 +685,51 @@ class FoxSetupWizard:
                         if f.get("raw_url"):
                             raw_urls_to_try.append(f["raw_url"])
                         elif f.get("filename"):
-                            raw_urls_to_try.append(
-                                f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{TARGET_COMMIT}/{f['filename']}"
-                            )
+                            raw_urls_to_try.append(self._make_raw_url(TARGET_COMMIT, f["filename"]))
                 if "tree" in data:
                     for item in data["tree"]:
                         path = item.get("path", "")
-                        if item.get("type") == "blob" and path.lower().endswith(".py") and "kurulum" not in path.lower():
-                            raw_urls_to_try.append(
-                                f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/main/{path}"
-                            )
+                        low = path.lower()
+                        skip_ext = (".md", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".exe", ".zip")
+                        if item.get("type") == "blob" and "kurulum" not in low and not low.endswith(skip_ext):
+                            raw_urls_to_try.append(self._make_raw_url("main", path))
+                            raw_urls_to_try.append(self._make_raw_url("master", path))
                 if raw_urls_to_try:
                     break
-            except Exception:
+            except Exception as e:
+                self.log(f"[GITHUB API] Uyarı ({api_url}): {e}")
                 continue
 
-        for fallback_name in ("FoxLauncher.py", "launcher.py", "foxlauncher.py", "main.py", "flc.py"):
-            raw_urls_to_try.append(
-                f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{TARGET_COMMIT}/{fallback_name}"
-            )
-            raw_urls_to_try.append(
-                f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/main/{fallback_name}"
-            )
+        for ref in (TARGET_COMMIT, "main", "master"):
+            for fallback_name in (
+                "ana alcağı kod burdaydı",
+                "FoxLauncher.py",
+                "launcher.py",
+                "foxlauncher.py",
+                "main.py",
+                "flc.py",
+            ):
+                raw_urls_to_try.append(self._make_raw_url(ref, fallback_name))
 
+        last_err = ""
         for raw_url in dict.fromkeys(raw_urls_to_try):
             try:
                 self.log(f"[GITHUB] İndiriliyor: {raw_url}")
                 req = urllib.request.Request(raw_url, headers=headers)
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     code_text = resp.read().decode("utf-8", errors="replace")
-                if "FoxLauncher" in code_text or "tkinter" in code_text or len(code_text) > 500:
+                if len(code_text.strip()) > 200 and not code_text.lstrip().startswith("<!DOCTYPE html>"):
                     return code_text
-            except Exception:
+            except Exception as e:
+                last_err = str(e)
                 continue
 
         raise RuntimeError(
-            "GitHub deposundan launcher kodu indirilemedi. Deponun Public olduğundan ve internet bağlantından emin ol."
+            f"GitHub deposundan kod indirilemedi. Son hata: {last_err or 'Dosya bulunamadı'}"
         )
 
     def _run_wizard(self):
         try:
-            # AŞAMA 1: Gereksinim Kontrolü
             self.set_step("Adım 1/4: Python gereksinimleri kontrol ediliyor...", 10)
             self.log("=== ADIM 1: GEREKSİNİM KONTROLÜ ===")
 
@@ -758,13 +753,11 @@ class FoxSetupWizard:
                         raise RuntimeError(f"'{pip_name}' kurulamadı:\n{res.stderr}")
                     self.log(f"[KURULDU] '{pip_name}' başarıyla yüklendi.")
 
-            # AŞAMA 2: GitHub'dan Kod Çekme
             self.set_step("Adım 2/4: GitHub deposundan en güncel FoxLauncher kodu çekiliyor...", 55)
             self.log("\n=== ADIM 2: GITHUB KAYNAK KODU İNDİRME ===")
             launcher_code = self._fetch_code_from_github()
             self.log(f"[BAŞARILI] Kaynak kod indirildi ({len(launcher_code)} karakter).")
 
-            # AŞAMA 3: FoxLauncher.py ve Masaüstü Tilki İkonlu Kısayol Oluşturma
             self.set_step("Adım 3/4: FoxLauncher.py ve masaüstü 'Fox Launcher' simgesi oluşturuluyor...", 75)
             self.log("\n=== ADIM 3: KURULUM & MASAÜSTÜ SİMGESİ ===")
             target_dir = os.path.dirname(self.launcher_py_path)
@@ -776,7 +769,6 @@ class FoxSetupWizard:
 
             self._create_desktop_fox_shortcut()
 
-            # AŞAMA 4: Bildirim, Güncelleme & Başlangıç Ayarlarını Uygulama
             self.set_step("Adım 4/4: Bildirim, güncelleme ve başlangıç ayarları uygulanıyor...", 90)
             self.log("\n=== ADIM 4: TERCİHLERİ KAYDETME ===")
             self._write_user_preferences()
