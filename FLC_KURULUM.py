@@ -43,7 +43,7 @@ import urllib.request
 import requests
 import minecraft_launcher_lib
 
-LAUNCHER_VERSION = "1.6.0-PS5-HORIZON"
+LAUNCHER_VERSION = "1.7.0-PS5-DUAL-UI"
 GITHUB_OWNER = "sadecebiri6464-jpg"
 GITHUB_REPO = "-E-YARAMAZ-SADECE-KAYNAK-KOD-SADECE-KURULUM-S-H-RBAZI-N"
 MODRINTH_API = "https://api.modrinth.com/v2"
@@ -52,7 +52,7 @@ CONTROLLER_MOD_SLUGS = ["controlify", "midnightcontrols", "controllable"]
 
 if sys.platform == "win32":
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FLC.FoxLauncher.PS5.6")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FLC.FoxLauncher.PS5.7")
     except Exception:
         pass
 
@@ -151,46 +151,40 @@ def create_tk_fox_photo(size=36):
         for x in range(size):
             idx = (y * size + x) * 4
             b, g, r, a = bgra[idx], bgra[idx + 1], bgra[idx + 2], bgra[idx + 3]
-            row_colors.append("#0b061a" if a == 0 else f"#{r:02x}{g:02x}{b:02x}")
+            row_colors.append("#0b071c" if a == 0 else f"#{r:02x}{g:02x}{b:02x}")
         rows.append("{" + " ".join(row_colors) + "}")
     photo.put(" ".join(rows))
     return photo
 
 
-def _make_ps5_wallpaper_image(width, height, accent_hex="#7c3aed"):
+def _make_ps5_wallpaper(width, height):
     if not HAS_PIL:
         return None
-    img = Image.new("RGB", (max(1, width), max(1, height)), (14, 7, 34))
+    img = Image.new("RGB", (max(1, width), max(1, height)), (15, 7, 36))
     draw = ImageDraw.Draw(img, "RGBA")
     w, h = img.size
 
-    # Mor-mavi rift gradyan katmanları
     for y in range(0, h, 8):
         t = y / max(1, h)
-        r = int(18 + 56 * (1.0 - abs(t - 0.45)))
-        g = int(8 + 24 * (1.0 - t))
-        b = int(42 + 95 * (1.0 - abs(t - 0.35)))
+        r = int(20 + 62 * (1.0 - abs(t - 0.45)))
+        g = int(8 + 26 * (1.0 - t))
+        b = int(48 + 102 * (1.0 - abs(t - 0.35)))
         draw.rectangle([0, y, w, y + 8], fill=(r, g, b, 255))
 
-    # Merkezdeki rift / enerji halkaları
-    cx, cy = int(w * 0.56), int(h * 0.46)
+    cx, cy = int(w * 0.58), int(h * 0.44)
     for rad, col in [
-        (int(min(w, h) * 0.42), (124, 58, 237, 55)),
-        (int(min(w, h) * 0.30), (37, 99, 235, 70)),
-        (int(min(w, h) * 0.19), (168, 85, 247, 95)),
-        (int(min(w, h) * 0.11), (10, 6, 24, 210)),
+        (int(min(w, h) * 0.44), (124, 58, 237, 52)),
+        (int(min(w, h) * 0.31), (37, 99, 235, 68)),
+        (int(min(w, h) * 0.19), (168, 85, 247, 90)),
+        (int(min(w, h) * 0.11), (10, 6, 24, 200)),
     ]:
         draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=col)
 
-    # Yıldırım / rift çizgileri
-    pts1 = [(0, int(h * 0.22)), (int(w * 0.25), int(h * 0.35)), (int(w * 0.42), int(h * 0.28)), (cx, cy)]
-    pts2 = [(w, int(h * 0.18)), (int(w * 0.78), int(h * 0.34)), (cx, cy)]
-    draw.line(pts1, fill=(192, 132, 252, 120), width=3)
-    draw.line(pts2, fill=(96, 165, 250, 110), width=3)
+    draw.line([(0, int(h * 0.20)), (int(w * 0.28), int(h * 0.34)), (cx, cy)], fill=(192, 132, 252, 110), width=3)
+    draw.line([(w, int(h * 0.18)), (int(w * 0.76), int(h * 0.33)), (cx, cy)], fill=(96, 165, 250, 105), width=3)
 
-    # Alt koyu okunabilirlik karartması
     for y in range(int(h * 0.58), h, 6):
-        alpha = min(225, int(90 + 135 * ((y - h * 0.58) / max(1, h * 0.42))))
+        alpha = min(225, int(95 + 130 * ((y - h * 0.58) / max(1, h * 0.42))))
         draw.rectangle([0, y, w, y + 6], fill=(6, 8, 20, alpha))
 
     return ImageTk.PhotoImage(img)
@@ -199,19 +193,15 @@ def _make_ps5_wallpaper_image(width, height, accent_hex="#7c3aed"):
 class FoxLauncher:
     def __init__(self, root):
         self.root = root
-        self.root.title(f"FOXLAUNCHER PS5 EDITION ({LAUNCHER_VERSION})")
-        self.root.geometry("1280x760")
-        self.root.minsize(1000, 650)
+        self.root.title(f"FOXLAUNCHER ({LAUNCHER_VERSION})")
+        self.root.geometry("1260x760")
+        self.root.minsize(980, 640)
 
-        self.bg_main = "#0b071c"
-        self.bg_glass = "#130f29"
-        self.bg_card = "#12182b"
-        self.bg_input = "#1d2742"
         self.ps_blue = "#0070d1"
         self.accent_green = "#10b981"
+        self.accent_fox = "#f97316"
         self.text_main = "#ffffff"
-        self.text_muted = "#cbd5e1"
-        self.root.configure(bg=self.bg_main)
+        self.text_muted = "#94a3b8"
 
         self.http = requests.Session()
         self.http.headers.update({"User-Agent": f"FLC-FoxLauncher/{LAUNCHER_VERSION}"})
@@ -230,26 +220,23 @@ class FoxLauncher:
         self.profiles = []
         self.store_results = []
         self.installed_mods = []
-        self.views = {}
-        self.top_nav_btns = {}
-        self.current_view = "games"
+        self.current_page = "play"
         self._bg_photo = None
         self._joy_ready = False
         self._joysticks = []
         self._last_joy_time = 0.0
 
-        self.logo_img = create_tk_fox_photo(34)
+        self.logo_img = create_tk_fox_photo(36)
         try:
             self.root.iconphoto(True, self.logo_img)
         except Exception:
             pass
 
         self._setup_styles()
-        self._build_ui()
+        self._build_root_containers()
         self.refresh_profiles()
         self.refresh_mods()
-        self._apply_theme_mode()
-        self.switch_view("games")
+        self.rebuild_ui_for_mode()
         self._init_controller()
         self._tick_clock()
         threading.Thread(target=self._load_versions, daemon=True).start()
@@ -264,12 +251,12 @@ class FoxLauncher:
             pass
         style.configure(
             "TCombobox",
-            fieldbackground=self.bg_input,
-            background=self.bg_input,
-            foreground=self.text_main,
+            fieldbackground="#1a2438",
+            background="#1a2438",
+            foreground="#ffffff",
             arrowcolor="#38bdf8",
             borderwidth=0,
-            padding=4,
+            padding=5,
         )
 
     def _load_config(self):
@@ -300,13 +287,12 @@ class FoxLauncher:
 
     def _tick_clock(self):
         now_str = datetime.datetime.now().strftime("%I:%M %p").lstrip("0")
-        if hasattr(self, "clock_lbl"):
+        if hasattr(self, "clock_lbl") and self.clock_lbl.winfo_exists():
             self.clock_lbl.config(text=now_str)
         self.root.after(15000, self._tick_clock)
 
     def _init_controller(self):
         if not HAS_PYGAME:
-            self.ctrl_lbl.config(text="PS3+ Kontrolcü")
             return
         try:
             if not pygame.get_init():
@@ -318,10 +304,6 @@ class FoxLauncher:
                 js = pygame.joystick.Joystick(i)
                 js.init()
                 self._joysticks.append(js)
-            if self._joysticks:
-                self.ctrl_lbl.config(text=f"PAD: {self._joysticks[0].get_name()[:18]}", fg="#38bdf8")
-            else:
-                self.ctrl_lbl.config(text="PS3+ PAD", fg=self.text_muted)
             self._joy_ready = True
             self._poll_controller()
         except Exception:
@@ -333,343 +315,482 @@ class FoxLauncher:
                 pygame.event.pump()
                 now = time.monotonic()
                 if now - self._last_joy_time > 0.24:
-                    tabs = ["games", "media", "store", "profiles", "mods"]
+                    pages = ["play", "store", "profiles", "mods"]
                     for js in self._joysticks:
                         bn = js.get_numbuttons()
                         if bn > 5 and js.get_button(5):
-                            self.switch_view(tabs[(tabs.index(self.current_view) + 1) % len(tabs)])
+                            self.show_page(pages[(pages.index(self.current_page) + 1) % len(pages)])
                             self._last_joy_time = now
                             break
                         if bn > 4 and js.get_button(4):
-                            self.switch_view(tabs[(tabs.index(self.current_view) - 1) % len(tabs)])
+                            self.show_page(pages[(pages.index(self.current_page) - 1) % len(pages)])
                             self._last_joy_time = now
                             break
-                        if js.get_numhats() > 0:
-                            hx, _ = js.get_hat(0)
-                            if hx != 0 and self.profiles:
-                                cur = 0
-                                for i, p in enumerate(self.profiles):
-                                    if os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir):
-                                        cur = i
-                                        break
-                                self.select_profile(self.profiles[(cur + (1 if hx > 0 else -1)) % len(self.profiles)])
-                                self._last_joy_time = now
-                                break
             except Exception:
                 pass
         self.root.after(80, self._poll_controller)
 
-    def _build_ui(self):
-        # Tam Ekran PS5 Arka Plan Tuvali
-        self.bg_canvas = tk.Canvas(self.root, bg=self.bg_main, highlightthickness=0)
+    def _build_root_containers(self):
+        self.bg_canvas = tk.Canvas(self.root, bg="#0b071c", highlightthickness=0)
         self.bg_canvas.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.bg_canvas.bind("<Configure>", self._on_resize_bg)
 
-        self.root_overlay = tk.Frame(self.root, bg=self.bg_main)
-        self.root_overlay.place(relx=0, rely=0, relwidth=1, relheight=1)
-
-        # Üst Bar: Sol üstte Games / Media, sağ üstte Mod/PS5/Saat
-        top_bar = tk.Frame(self.root_overlay, bg="#0b071c", padx=26, pady=12)
-        top_bar.pack(fill="x")
-
-        left_nav = tk.Frame(top_bar, bg="#0b071c")
-        left_nav.pack(side="left")
-
-        for key, title in [("games", "Games"), ("media", "Media")]:
-            b = tk.Button(
-                left_nav, text=title, command=lambda k=key: self.switch_view(k),
-                bg="#0b071c", fg="#ffffff", activebackground="#0b071c",
-                activeforeground="#38bdf8", font=("Segoe UI", 13, "bold"),
-                relief="flat", bd=0, padx=8, pady=2, cursor="hand2"
-            )
-            b.pack(side="left", padx=(0, 18))
-            self.top_nav_btns[key] = b
-
-        right_nav = tk.Frame(top_bar, bg="#0b071c")
-        right_nav.pack(side="right")
-
-        self.ps5_btn = tk.Button(
-            right_nav, text="PS5 Mode: AÇIK", command=self.toggle_ps5_mode,
-            bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 8, "bold"),
-            relief="flat", padx=12, pady=5, cursor="hand2"
-        )
-        self.ps5_btn.pack(side="left", padx=(0, 10))
-
-        self.ctrl_lbl = tk.Label(
-            right_nav, text="PS3+ PAD", font=("Segoe UI", 8, "bold"),
-            fg=self.text_muted, bg="#141c33", padx=10, pady=5
-        )
-        self.ctrl_lbl.pack(side="left", padx=(0, 12))
-
-        self.clock_lbl = tk.Label(
-            right_nav, text="10:24 PM", font=("Segoe UI", 11, "bold"),
-            fg="#ffffff", bg="#0b071c"
-        )
-        self.clock_lbl.pack(side="left")
-
-        # Görseldeki Yatay Simge Şeridi (Store + Oyun/Profil Kutuları)
-        self.icon_strip_wrap = tk.Frame(self.root_overlay, bg="#0b071c", padx=26, pady=6)
-        self.icon_strip_wrap.pack(fill="x")
-
-        self.icon_strip = tk.Frame(self.icon_strip_wrap, bg="#0b071c")
-        self.icon_strip.pack(anchor="w")
-
-        self.selected_strip_caption = tk.Label(
-            self.icon_strip_wrap, text="PlayStation Store — Mod İndirme & Mağaza",
-            font=("Segoe UI", 9), fg="#e2e8f0", bg="#0b071c"
-        )
-        self.selected_strip_caption.pack(anchor="w", pady=(4, 0))
-
-        # Ana Sahne (Seçili Görünüm)
-        self.stage = tk.Frame(self.root_overlay, bg="#0b071c", padx=26, pady=8)
-        self.stage.pack(fill="both", expand=True)
-
-        self.views["games"] = self._build_games_view(self.stage)
-        self.views["media"] = self._build_media_view(self.stage)
-        self.views["store"] = self._build_store_view(self.stage)
-        self.views["profiles"] = self._build_profiles_view(self.stage)
-        self.views["mods"] = self._build_mods_view(self.stage)
-
-        self._rebuild_icon_strip()
+        self.shell = tk.Frame(self.root, bg="#0b071c")
+        self.shell.place(relx=0, rely=0, relwidth=1, relheight=1)
 
     def _on_resize_bg(self, event=None):
-        if not HAS_PIL or not self.ps5_mode:
+        if not self.ps5_mode or not HAS_PIL:
             self._bg_photo = None
+            self.bg_canvas.delete("all")
             return
         w = max(400, self.root.winfo_width())
         h = max(300, self.root.winfo_height())
-        self._bg_photo = _make_ps5_wallpaper_image(w, h)
+        self._bg_photo = _make_ps5_wallpaper(w, h)
         if self._bg_photo:
             self.bg_canvas.delete("all")
             self.bg_canvas.create_image(0, 0, anchor="nw", image=self._bg_photo)
 
-    def switch_view(self, view_key):
-        self.current_view = view_key
-        for k, f in self.views.items():
-            f.pack_forget()
-        for k, b in self.top_nav_btns.items():
-            if k == view_key:
-                b.config(fg="#ffffff", underline=0)
-            else:
-                b.config(fg="#94a3b8")
-        self.views[view_key].pack(fill="both", expand=True)
+    def rebuild_ui_for_mode(self):
+        saved_ver = self.version_combo.get() if hasattr(self, "version_combo") and self.version_combo.winfo_exists() else ""
+        ver_vals = list(self.version_combo["values"]) if hasattr(self, "version_combo") and self.version_combo.winfo_exists() else []
+        saved_loader = self.loader_combo.get() if hasattr(self, "loader_combo") and self.loader_combo.winfo_exists() else self.config.get("default_loader", "fabric")
+        saved_ram = self.ram_entry.get() if hasattr(self, "ram_entry") and self.ram_entry.winfo_exists() else str(self.config.get("ram_mb", 4096))
 
-    # --- YATAY SİMGE ŞERİDİ (GÖRSELDEKİ ÜST KUTU BANDI) ---
-    def _rebuild_icon_strip(self):
-        for w in self.icon_strip.winfo_children():
+        for w in self.shell.winfo_children():
             w.destroy()
 
-        # 1. Büyük Mavi PS Store Simgesi (Görseldeki sol büyük kare)
-        store_box = tk.Frame(
-            self.icon_strip, bg=self.ps_blue, width=66, height=66,
-            highlightthickness=2 if self.current_view == "store" else 0,
-            highlightbackground="#ffffff", cursor="hand2"
-        )
-        store_box.pack(side="left", padx=(0, 12))
-        store_box.pack_propagate(False)
-        s_lbl = tk.Label(store_box, text="PS\nSTORE", font=("Segoe UI", 9, "bold"),
-                         fg="#ffffff", bg=self.ps_blue)
-        s_lbl.place(relx=0.5, rely=0.5, anchor="center")
-        for w in (store_box, s_lbl):
+        self.pages = {}
+        self.nav_buttons = {}
+
+        if self.ps5_mode:
+            self._build_ps5_interface()
+        else:
+            self._build_classic_spacious_interface()
+
+        if ver_vals:
+            self.version_combo.configure(values=ver_vals)
+            self.prof_ver_combo.configure(values=ver_vals)
+            if saved_ver in ver_vals:
+                self.version_combo.set(saved_ver)
+                self.prof_ver_combo.set(saved_ver)
+            else:
+                self.version_combo.current(0)
+                self.prof_ver_combo.current(0)
+
+        self.loader_combo.set(saved_loader)
+        self.ram_entry.delete(0, tk.END)
+        self.ram_entry.insert(0, saved_ram)
+
+        self.account_combo["values"] = self.config["users"]
+        self.account_combo.set(self.config["active"])
+
+        self.refresh_profiles()
+        self.refresh_mods()
+        self._on_resize_bg()
+        self.show_page(self.current_page)
+
+    def toggle_ps5_mode(self):
+        self.ps5_mode = not self.ps5_mode
+        self.config["ps5_mode"] = self.ps5_mode
+        self._save_config()
+        self.rebuild_ui_for_mode()
+        if self.ps5_mode:
+            self.log("[PS5 MODE] PlayStation arayüzü açıldı; uyumlu profillerde kontrolcü modu kontrol ediliyor.")
+            threading.Thread(target=self._sync_controller_mods, daemon=True).start()
+        else:
+            self.log("[KLASİK MOD] Ferah çok sayfalı arayüze geçildi.")
+
+    # =========================================================================
+    # 1. PS5 MODU ARAYÜZÜ (PLAYSTATION DASHBOARD + AYRI SAYFALAR)
+    # =========================================================================
+    def _build_ps5_interface(self):
+        self.shell.configure(bg="#0b071c")
+
+        top = tk.Frame(self.shell, bg="#0b071c", padx=28, pady=12)
+        top.pack(fill="x")
+
+        tk.Button(top, text="Games", command=lambda: self.show_page("play"),
+                  bg="#0b071c", fg="#ffffff", font=("Segoe UI", 14, "bold"),
+                  relief="flat", bd=0, cursor="hand2").pack(side="left", padx=(0, 20))
+        tk.Button(top, text="Store", command=lambda: self.show_page("store"),
+                  bg="#0b071c", fg="#cbd5e1", font=("Segoe UI", 14, "bold"),
+                  relief="flat", bd=0, cursor="hand2").pack(side="left", padx=(0, 20))
+        tk.Button(top, text="Profiles", command=lambda: self.show_page("profiles"),
+                  bg="#0b071c", fg="#cbd5e1", font=("Segoe UI", 14, "bold"),
+                  relief="flat", bd=0, cursor="hand2").pack(side="left", padx=(0, 20))
+        tk.Button(top, text="Mods", command=lambda: self.show_page("mods"),
+                  bg="#0b071c", fg="#cbd5e1", font=("Segoe UI", 14, "bold"),
+                  relief="flat", bd=0, cursor="hand2").pack(side="left")
+
+        right = tk.Frame(top, bg="#0b071c")
+        right.pack(side="right")
+
+        tk.Button(right, text="PS5 Mode: AÇIK", command=self.toggle_ps5_mode,
+                  bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 8, "bold"),
+                  relief="flat", padx=12, pady=5, cursor="hand2").pack(side="left", padx=(0, 12))
+
+        self.clock_lbl = tk.Label(right, text=datetime.datetime.now().strftime("%I:%M %p").lstrip("0"),
+                                  font=("Segoe UI", 11, "bold"), fg="#ffffff", bg="#0b071c")
+        self.clock_lbl.pack(side="left")
+
+        # Yatay PS5 Simge Şeridi (Sol Büyük PS Store Karesi + Oyun/Profil Kutuları)
+        strip_wrap = tk.Frame(self.shell, bg="#0b071c", padx=28, pady=4)
+        strip_wrap.pack(fill="x")
+        self.ps5_icon_strip = tk.Frame(strip_wrap, bg="#0b071c")
+        self.ps5_icon_strip.pack(anchor="w")
+        self.ps5_strip_sub = tk.Label(strip_wrap, text="PlayStation Store — Mod İndirme & Mağaza",
+                                      font=("Segoe UI", 9), fg="#e2e8f0", bg="#0b071c")
+        self.ps5_strip_sub.pack(anchor="w", pady=(4, 0))
+
+        self.page_container = tk.Frame(self.shell, bg="#0b071c", padx=28, pady=8)
+        self.page_container.pack(fill="both", expand=True)
+
+        self.pages["play"] = self._make_ps5_play_page(self.page_container)
+        self.pages["store"] = self._make_store_page(self.page_container, "#120c26", "#3b286e")
+        self.pages["profiles"] = self._make_profiles_page(self.page_container, "#120c26", "#3b286e")
+        self.pages["mods"] = self._make_mods_page(self.page_container, "#120c26", "#3b286e")
+
+        self._render_ps5_strip()
+
+    def _render_ps5_strip(self):
+        if not hasattr(self, "ps5_icon_strip") or not self.ps5_icon_strip.winfo_exists():
+            return
+        for w in self.ps5_icon_strip.winfo_children():
+            w.destroy()
+
+        # Büyük mavi PS Store simgesi
+        st = tk.Frame(self.ps5_icon_strip, bg=self.ps_blue, width=68, height=68,
+                      highlightthickness=2 if self.current_page == "store" else 0,
+                      highlightbackground="#ffffff", cursor="hand2")
+        st.pack(side="left", padx=(0, 12))
+        st.pack_propagate(False)
+        sl = tk.Label(st, text="PS\nSTORE", font=("Segoe UI", 9, "bold"), fg="#ffffff", bg=self.ps_blue)
+        sl.place(relx=0.5, rely=0.5, anchor="center")
+        for w in (st, sl):
             w.bind("<Button-1>", lambda e: (
-                self.selected_strip_caption.config(text="PlayStation Store — Mod Arama & İndirme"),
-                self.switch_view("store")
+                self.ps5_strip_sub.config(text="PlayStation Store — Mod Arama & İndirme"),
+                self.show_page("store")
             ))
 
-        # 2. Oyun / Profil Kare Simgeleri
-        palette = ["#1d4ed8", "#7c3aed", "#0f766e", "#b45309", "#be123c", "#0369a1"]
+        colors = ["#1d4ed8", "#7c3aed", "#0f766e", "#b45309", "#be123c", "#0369a1"]
         for idx, p in enumerate(self.profiles[:7]):
             is_act = os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir)
-            c_bg = palette[idx % len(palette)]
-            tile = tk.Frame(
-                self.icon_strip, bg=c_bg, width=54, height=54,
-                highlightthickness=2 if is_act else 0,
-                highlightbackground="#ffffff", cursor="hand2"
-            )
-            tile.pack(side="left", padx=(0, 8))
-            tile.pack_propagate(False)
-            short_name = "".join(ch for ch in p["name"] if ch.isalnum())[:3].upper() or "MC"
-            t_lbl = tk.Label(tile, text=short_name, font=("Segoe UI", 9, "bold"),
-                             fg="#ffffff", bg=c_bg)
-            t_lbl.place(relx=0.5, rely=0.5, anchor="center")
-            for w in (tile, t_lbl):
+            bgc = colors[idx % len(colors)]
+            box = tk.Frame(self.ps5_icon_strip, bg=bgc, width=54, height=54,
+                           highlightthickness=2 if is_act else 0,
+                           highlightbackground="#ffffff", cursor="hand2")
+            box.pack(side="left", padx=(0, 8))
+            box.pack_propagate(False)
+            code_txt = "".join(c for c in p["name"] if c.isalnum())[:3].upper() or "MC"
+            bl = tk.Label(box, text=code_txt, font=("Segoe UI", 9, "bold"), fg="#ffffff", bg=bgc)
+            bl.place(relx=0.5, rely=0.5, anchor="center")
+            for w in (box, bl):
                 w.bind("<Button-1>", lambda e, prof=p: (
-                    self.selected_strip_caption.config(text=f"{prof[\x27name\x27]} — {(prof.get(\x27loader\x27) or \x27fabric\x27).upper()}"),
+                    self.ps5_strip_sub.config(text=f"{prof[\x27name\x27]} — {(prof.get(\x27loader\x27) or \x27fabric\x27).upper()}"),
                     self.select_profile(prof),
-                    self.switch_view("games")
+                    self.show_page("play")
                 ))
 
-        # 3. Hızlı Menü Kısayol Kareleri (Yeni Profil Oluştur / Kurulu Modlar)
-        quick_actions = [
-            ("+ PROFİL", "#1e293b", "Yeni Profil Oluştur & Yönet", lambda: self.switch_view("profiles")),
-            ("MODLAR", "#1e293b", "Kurulu Modları Görüntüle", lambda: self.switch_view("mods")),
-        ]
-        for txt, bgc, cap, fn in quick_actions:
-            qb = tk.Frame(self.icon_strip, bg=bgc, width=54, height=54,
-                          highlightthickness=1, highlightbackground="#475569", cursor="hand2")
+        for tag, cap, target in [
+            ("+ PROFİL", "Yeni Oyun Profili Oluştur", "profiles"),
+            ("MODLAR", "Kurulu Modları Yönet", "mods"),
+        ]:
+            qb = tk.Frame(self.ps5_icon_strip, bg="#1e293b", width=54, height=54,
+                          highlightthickness=1, highlightbackground="#64748b", cursor="hand2")
             qb.pack(side="left", padx=(0, 8))
             qb.pack_propagate(False)
-            ql = tk.Label(qb, text=txt, font=("Segoe UI", 7, "bold"), fg="#e2e8f0", bg=bgc)
+            ql = tk.Label(qb, text=tag, font=("Segoe UI", 7, "bold"), fg="#ffffff", bg="#1e293b")
             ql.place(relx=0.5, rely=0.5, anchor="center")
             for w in (qb, ql):
-                w.bind("<Button-1>", lambda e, c=cap, cb=fn: (
-                    self.selected_strip_caption.config(text=c),
-                    cb()
+                w.bind("<Button-1>", lambda e, c=cap, t=target: (
+                    self.ps5_strip_sub.config(text=c),
+                    self.show_page(t)
                 ))
 
-    # --- GÖRÜNÜM 1: GAMES (SEÇİLİ OYUN + BAŞLAT + ALT YATAY KART BANDI) ---
-    def _build_games_view(self, parent):
-        view = tk.Frame(parent, bg="#0b071c")
+    def _make_ps5_play_page(self, parent):
+        page = tk.Frame(parent, bg="#0b071c")
 
-        hero_row = tk.Frame(view, bg="#0b071c")
-        hero_row.pack(fill="both", expand=True, pady=(4, 10))
-        hero_row.columnconfigure(0, weight=6)
-        hero_row.columnconfigure(1, weight=4)
-        hero_row.rowconfigure(0, weight=1)
+        top_area = tk.Frame(page, bg="#0b071c")
+        top_area.pack(fill="both", expand=True, pady=(4, 10))
+        top_area.columnconfigure(0, weight=6)
+        top_area.columnconfigure(1, weight=4)
+        top_area.rowconfigure(0, weight=1)
 
-        # Sol: Büyük Seçili Oyun Başlığı ve Hızlı Başlat / Kontrolcü Bilgisi
-        hero_left = tk.Frame(hero_row, bg="#120c26", padx=22, pady=18,
-                             highlightthickness=1, highlightbackground="#3b286e")
-        hero_left.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        left = tk.Frame(top_area, bg="#120c26", padx=22, pady=18,
+                        highlightthickness=1, highlightbackground="#3b286e")
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
 
-        self.hero_tag = tk.Label(hero_left, text="SEÇİLİ OYUN PROFİLİ",
-                                 font=("Segoe UI", 8, "bold"), fg="#c084fc", bg="#120c26")
-        self.hero_tag.pack(anchor="w")
-
-        self.hero_title = tk.Label(hero_left, text="Standart (.minecraft)",
+        self.hero_title = tk.Label(left, text="Standart (.minecraft)",
                                    font=("Segoe UI", 24, "bold"), fg="#ffffff", bg="#120c26")
-        self.hero_title.pack(anchor="w", pady=(2, 4))
+        self.hero_title.pack(anchor="w")
 
-        self.hero_meta = tk.Label(hero_left, text="Loader: FABRIC  •  0 Mod  •  PS5 Kontrolcü Hazır",
+        self.hero_meta = tk.Label(left, text="FABRIC • 0 Mod • PS5 Kontrolcü Modu Hazır",
                                   font=("Segoe UI", 10), fg="#cbd5e1", bg="#120c26")
-        self.hero_meta.pack(anchor="w", pady=(0, 14))
+        self.hero_meta.pack(anchor="w", pady=(2, 14))
 
-        ctrl_grid = tk.Frame(hero_left, bg="#120c26")
-        ctrl_grid.pack(fill="x", pady=(0, 14))
-        ctrl_grid.columnconfigure(0, weight=2)
-        ctrl_grid.columnconfigure(1, weight=2)
-        ctrl_grid.columnconfigure(2, weight=2)
-        ctrl_grid.columnconfigure(3, weight=1)
+        grid = tk.Frame(left, bg="#120c26")
+        grid.pack(fill="x", pady=(0, 14))
+        for c_i in range(4):
+            grid.columnconfigure(c_i, weight=1)
 
-        tk.Label(ctrl_grid, text="Oyuncu", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=0, sticky="w")
-        tk.Label(ctrl_grid, text="Sürüm", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=1, sticky="w", padx=(8, 0))
-        tk.Label(ctrl_grid, text="Loader", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=2, sticky="w", padx=(8, 0))
-        tk.Label(ctrl_grid, text="RAM", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=3, sticky="w", padx=(8, 0))
+        tk.Label(grid, text="Oyuncu", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=0, sticky="w")
+        tk.Label(grid, text="Sürüm", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=1, sticky="w", padx=(8, 0))
+        tk.Label(grid, text="Loader", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=2, sticky="w", padx=(8, 0))
+        tk.Label(grid, text="RAM", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8)).grid(row=0, column=3, sticky="w", padx=(8, 0))
 
-        self.account_combo = ttk.Combobox(ctrl_grid, state="readonly", font=("Segoe UI", 9))
+        self.account_combo = ttk.Combobox(grid, state="readonly", font=("Segoe UI", 9))
         self.account_combo.grid(row=1, column=0, sticky="ew", pady=(3, 0))
         self.account_combo.bind("<<ComboboxSelected>>", self._on_account_change)
 
-        self.version_combo = ttk.Combobox(ctrl_grid, state="readonly", font=("Segoe UI", 9))
+        self.version_combo = ttk.Combobox(grid, state="readonly", font=("Segoe UI", 9))
         self.version_combo.grid(row=1, column=1, sticky="ew", padx=(8, 0), pady=(3, 0))
 
-        self.loader_combo = ttk.Combobox(ctrl_grid, state="readonly", font=("Segoe UI", 9),
+        self.loader_combo = ttk.Combobox(grid, state="readonly", font=("Segoe UI", 9),
                                          values=["fabric", "forge", "quilt", "neoforge", "vanilla"])
-        self.loader_combo.set(self.config.get("default_loader", "fabric"))
         self.loader_combo.grid(row=1, column=2, sticky="ew", padx=(8, 0), pady=(3, 0))
 
-        self.ram_entry = tk.Entry(ctrl_grid, bg=self.bg_input, fg="#ffffff", insertbackground="#ffffff",
+        self.ram_entry = tk.Entry(grid, bg="#1d2742", fg="#ffffff", insertbackground="#ffffff",
                                   relief="flat", bd=5, width=7, font=("Segoe UI", 9))
-        self.ram_entry.insert(0, str(self.config.get("ram_mb", 4096)))
         self.ram_entry.grid(row=1, column=3, sticky="ew", padx=(8, 0), pady=(3, 0))
 
-        act_row = tk.Frame(hero_left, bg="#120c26")
-        act_row.pack(fill="x")
+        btns = tk.Frame(left, bg="#120c26")
+        btns.pack(fill="x")
 
-        self.play_btn = tk.Button(
-            act_row, text="OYUNU BAŞLAT", command=self.start_launch_thread,
-            bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 11, "bold"),
-            relief="flat", padx=24, pady=10, cursor="hand2"
-        )
+        self.play_btn = tk.Button(btns, text="OYUNU BAŞLAT", command=self.start_launch_thread,
+                                  bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 11, "bold"),
+                                  relief="flat", padx=24, pady=10, cursor="hand2")
         self.play_btn.pack(side="left", padx=(0, 10))
 
-        tk.Button(
-            act_row, text="PS5 Store'a Git", command=lambda: self.switch_view("store"),
-            bg="#1e293b", fg="#ffffff", font=("Segoe UI", 10, "bold"),
-            relief="flat", padx=16, pady=10, cursor="hand2"
-        ).pack(side="left", padx=(0, 10))
+        tk.Button(btns, text="PS5 Store", command=lambda: self.show_page("store"),
+                  bg="#1e293b", fg="#ffffff", font=("Segoe UI", 10, "bold"),
+                  relief="flat", padx=16, pady=10, cursor="hand2").pack(side="left", padx=(0, 10))
 
-        tk.Button(
-            act_row, text="+ Yeni Profil", command=lambda: self.switch_view("profiles"),
-            bg="#1e293b", fg="#38bdf8", font=("Segoe UI", 10, "bold"),
-            relief="flat", padx=16, pady=10, cursor="hand2"
-        ).pack(side="left")
+        tk.Button(btns, text="+ Profil Oluştur", command=lambda: self.show_page("profiles"),
+                  bg="#1e293b", fg="#38bdf8", font=("Segoe UI", 10, "bold"),
+                  relief="flat", padx=16, pady=10, cursor="hand2").pack(side="left")
 
-        self.status_lbl = tk.Label(hero_left, text="Hazır", fg="#86efac", bg="#120c26",
+        self.status_lbl = tk.Label(left, text="Hazır", fg="#86efac", bg="#120c26",
                                    font=("Segoe UI", 9, "bold"), anchor="w")
         self.status_lbl.pack(fill="x", pady=(10, 0))
 
-        # Sağ: Konsol / Olay Akışı
-        hero_right = tk.Frame(hero_row, bg="#120c26", padx=16, pady=14,
-                              highlightthickness=1, highlightbackground="#3b286e")
-        hero_right.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
-        hero_right.rowconfigure(1, weight=1)
-        hero_right.columnconfigure(0, weight=1)
+        right = tk.Frame(top_area, bg="#120c26", padx=16, pady=14,
+                         highlightthickness=1, highlightbackground="#3b286e")
+        right.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+        right.rowconfigure(1, weight=1)
+        right.columnconfigure(0, weight=1)
 
-        tk.Label(hero_right, text="PS5 ACTIVITY & LOGS", font=("Segoe UI", 9, "bold"),
+        tk.Label(right, text="ACTIVITY & LOGS", font=("Segoe UI", 9, "bold"),
                  fg="#c084fc", bg="#120c26").grid(row=0, column=0, sticky="w", pady=(0, 6))
 
-        self.log_text = tk.Text(hero_right, bg="#080614", fg="#e2e8f0", font=("Consolas", 8),
+        self.log_text = tk.Text(right, bg="#080614", fg="#e2e8f0", font=("Consolas", 8),
                               state="disabled", wrap="word", relief="flat", bd=6)
         self.log_text.grid(row=1, column=0, sticky="nsew")
 
         # Görseldeki En Alt Yatay Kart Şeridi
-        bottom_strip_wrap = tk.Frame(view, bg="#0b071c")
-        bottom_strip_wrap.pack(fill="x")
-
-        tk.Label(bottom_strip_wrap, text="Profiller & Hızlı Erişim", font=("Segoe UI", 10, "bold"),
+        bot = tk.Frame(page, bg="#0b071c")
+        bot.pack(fill="x")
+        tk.Label(bot, text="Oyun Kartları", font=("Segoe UI", 10, "bold"),
                  fg="#ffffff", bg="#0b071c").pack(anchor="w", pady=(0, 6))
+        self.ps5_bottom_cards = tk.Frame(bot, bg="#0b071c")
+        self.ps5_bottom_cards.pack(fill="x")
 
-        self.bottom_cards_row = tk.Frame(bottom_strip_wrap, bg="#0b071c")
-        self.bottom_cards_row.pack(fill="x")
+        return page
 
-        return view
+    # =========================================================================
+    # 2. PS5 MODU KAPALIYKEN: FERAH ÇOK SAYFALI KLASİK ARAYÜZ
+    # =========================================================================
+    def _build_classic_spacious_interface(self):
+        self.shell.configure(bg="#0d1117")
 
-    # --- GÖRÜNÜM 2: MEDIA (KONTROLCÜ & MEDYA DURUMU) ---
-    def _build_media_view(self, parent):
-        view = tk.Frame(parent, bg="#0b071c")
-        card = tk.Frame(view, bg="#120c26", padx=22, pady=20,
-                        highlightthickness=1, highlightbackground="#3b286e")
-        card.pack(fill="both", expand=True)
+        # Üst Başlık + PS5 Mod Anahtarı
+        header = tk.Frame(self.shell, bg="#161b22", padx=20, pady=12,
+                          highlightthickness=1, highlightbackground="#30363d")
+        header.pack(fill="x", padx=16, pady=(14, 10))
 
-        tk.Label(card, text="PS5 MEDIA & KONTROLCÜ MERKEZİ", font=("Segoe UI", 14, "bold"),
-                 fg="#c084fc", bg="#120c26").pack(anchor="w", pady=(0, 8))
-        tk.Label(
-            card,
-            text="PS3, PS4 ve DualSense kontrolcü navigasyonu aktif olduğunda L1/R1 ile sekmeler, D-Pad ile profiller arasında gezebilirsin.\n"
-                 "PS5 Mode açıkken Fabric, Forge, Quilt veya NeoForge profil seçildiğinde uyumlu kontrolcü modu otomatik indirilir.",
-            font=("Segoe UI", 10), fg="#e2e8f0", bg="#120c26", justify="left"
-        ).pack(anchor="w", pady=(0, 14))
+        tk.Label(header, image=self.logo_img, bg="#161b22").pack(side="left", padx=(0, 10))
+        tk.Label(header, text="FOXLAUNCHER", font=("Segoe UI", 14, "bold"),
+                 fg="#ffffff", bg="#161b22").pack(side="left")
 
-        tk.Button(card, text="Oyunlar Ekranına Dön", command=lambda: self.switch_view("games"),
+        tk.Button(header, text="PS5 Mode: KAPALI", command=self.toggle_ps5_mode,
+                  bg="#21262d", fg="#58a6ff", font=("Segoe UI", 9, "bold"),
+                  relief="flat", padx=14, pady=6, cursor="hand2").pack(side="right")
+
+        # Sol Menü + Sağ Geniş Sayfa Alanı (Her özellik kendi ayrı sayfasında)
+        body = tk.Frame(self.shell, bg="#0d1117", padx=16, pady=4)
+        body.pack(fill="both", expand=True, padx=0, pady=(0, 14))
+        body.columnconfigure(1, weight=1)
+        body.rowconfigure(0, weight=1)
+
+        sidebar = tk.Frame(body, bg="#161b22", width=210, padx=12, pady=16,
+                           highlightthickness=1, highlightbackground="#30363d")
+        sidebar.grid(row=0, column=0, sticky="ns", padx=(0, 14))
+        sidebar.pack_propagate(False)
+
+        tk.Label(sidebar, text="MENÜ", font=("Segoe UI", 8, "bold"),
+                 fg="#8b949e", bg="#161b22").pack(anchor="w", pady=(0, 10))
+
+        for key, label in [
+            ("play", "▶  Başlat"),
+            ("profiles", "📁  Profiller"),
+            ("store", "⬇  Mod İndir"),
+            ("mods", "🧩  Kurulu Modlar"),
+        ]:
+            btn = tk.Button(sidebar, text=label, command=lambda k=key: self.show_page(k),
+                            bg="#21262d", fg="#e6edf3", font=("Segoe UI", 10, "bold"),
+                            relief="flat", anchor="w", padx=12, pady=10, cursor="hand2")
+            btn.pack(fill="x", pady=(0, 8))
+            self.nav_buttons[key] = btn
+
+        self.page_container = tk.Frame(body, bg="#0d1117")
+        self.page_container.grid(row=0, column=1, sticky="nsew")
+
+        self.pages["play"] = self._make_classic_play_page(self.page_container)
+        self.pages["profiles"] = self._make_profiles_page(self.page_container, "#161b22", "#30363d")
+        self.pages["store"] = self._make_store_page(self.page_container, "#161b22", "#30363d")
+        self.pages["mods"] = self._make_mods_page(self.page_container, "#161b22", "#30363d")
+
+    def _make_classic_play_page(self, parent):
+        page = tk.Frame(parent, bg="#0d1117")
+        page.columnconfigure(0, weight=1)
+        page.rowconfigure(1, weight=1)
+
+        # Üst Kart: Sadece Oyuncu, Sürüm/Loader/RAM ve Başlat Butonu
+        launch_card = tk.Frame(page, bg="#161b22", padx=22, pady=20,
+                               highlightthickness=1, highlightbackground="#30363d")
+        launch_card.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        for i in range(4):
+            launch_card.columnconfigure(i, weight=1)
+
+        tk.Label(launch_card, text="OYUN BAŞLATMA", font=("Segoe UI", 11, "bold"),
+                 fg="#58a6ff", bg="#161b22").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 12))
+
+        tk.Label(launch_card, text="Oyuncu", fg="#8b949e", bg="#161b22", font=("Segoe UI", 8)).grid(row=1, column=0, sticky="w")
+        tk.Label(launch_card, text="Sürüm", fg="#8b949e", bg="#161b22", font=("Segoe UI", 8)).grid(row=1, column=1, sticky="w", padx=(10, 0))
+        tk.Label(launch_card, text="Loader", fg="#8b949e", bg="#161b22", font=("Segoe UI", 8)).grid(row=1, column=2, sticky="w", padx=(10, 0))
+        tk.Label(launch_card, text="RAM (MB)", fg="#8b949e", bg="#161b22", font=("Segoe UI", 8)).grid(row=1, column=3, sticky="w", padx=(10, 0))
+
+        self.account_combo = ttk.Combobox(launch_card, state="readonly", font=("Segoe UI", 10))
+        self.account_combo.grid(row=2, column=0, sticky="ew", pady=(4, 14))
+        self.account_combo.bind("<<ComboboxSelected>>", self._on_account_change)
+
+        self.version_combo = ttk.Combobox(launch_card, state="readonly", font=("Segoe UI", 10))
+        self.version_combo.grid(row=2, column=1, sticky="ew", padx=(10, 0), pady=(4, 14))
+
+        self.loader_combo = ttk.Combobox(launch_card, state="readonly", font=("Segoe UI", 10),
+                                         values=["fabric", "forge", "quilt", "neoforge", "vanilla"])
+        self.loader_combo.grid(row=2, column=2, sticky="ew", padx=(10, 0), pady=(4, 14))
+
+        self.ram_entry = tk.Entry(launch_card, bg="#0d1117", fg="#ffffff", insertbackground="#ffffff",
+                                  relief="flat", bd=6, font=("Segoe UI", 10))
+        self.ram_entry.grid(row=2, column=3, sticky="ew", padx=(10, 0), pady=(4, 14))
+
+        self.status_lbl = tk.Label(launch_card, text="Hazır", fg="#3fb950", bg="#161b22",
+                                   font=("Segoe UI", 9, "bold"), anchor="w")
+        self.status_lbl.grid(row=3, column=0, columnspan=2, sticky="w")
+
+        self.play_btn = tk.Button(launch_card, text="OYNA", command=self.start_launch_thread,
+                                  bg="#238636", fg="#ffffff", font=("Segoe UI", 11, "bold"),
+                                  relief="flat", padx=28, pady=10, cursor="hand2")
+        self.play_btn.grid(row=3, column=2, columnspan=2, sticky="e")
+
+        # Alt Kart: Geniş Konsol Log Alanı
+        log_card = tk.Frame(page, bg="#161b22", padx=18, pady=14,
+                            highlightthickness=1, highlightbackground="#30363d")
+        log_card.grid(row=1, column=0, sticky="nsew")
+        log_card.rowconfigure(1, weight=1)
+        log_card.columnconfigure(0, weight=1)
+
+        tk.Label(log_card, text="KONSOL KAYITLARI", font=("Segoe UI", 9, "bold"),
+                 fg="#8b949e", bg="#161b22").grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.log_text = tk.Text(log_card, bg="#0d1117", fg="#c9d1d9", font=("Consolas", 9),
+                              state="disabled", wrap="word", relief="flat", bd=8)
+        self.log_text.grid(row=1, column=0, sticky="nsew")
+
+        return page
+
+    # =========================================================================
+    # ORTAK SAYFALAR: PROFİLLER & OLUŞTURMA / STORE / KURULU MODLAR
+    # =========================================================================
+    def _make_profiles_page(self, parent, card_bg, border_c):
+        page = tk.Frame(parent, bg=parent["bg"])
+        page.columnconfigure(0, weight=1)
+        page.columnconfigure(1, weight=1)
+        page.rowconfigure(0, weight=1)
+
+        left = tk.Frame(page, bg=card_bg, padx=20, pady=18,
+                        highlightthickness=1, highlightbackground=border_c)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+
+        tk.Label(left, text="YENİ PROFİL OLUŞTUR", font=("Segoe UI", 12, "bold"),
+                 fg="#38bdf8", bg=card_bg).pack(anchor="w", pady=(0, 12))
+
+        tk.Label(left, text="Profil Adı", fg="#94a3b8", bg=card_bg, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        self.prof_name_entry = tk.Entry(left, bg="#1d2742", fg="#ffffff", insertbackground="#ffffff",
+                                        relief="flat", bd=6, font=("Segoe UI", 10))
+        self.prof_name_entry.insert(0, "Modlu Profil")
+        self.prof_name_entry.pack(fill="x", pady=(4, 10))
+
+        tk.Label(left, text="Sürüm", fg="#94a3b8", bg=card_bg, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        self.prof_ver_combo = ttk.Combobox(left, state="readonly", font=("Segoe UI", 10))
+        self.prof_ver_combo.pack(fill="x", pady=(4, 10))
+
+        tk.Label(left, text="Loader (Fabric / Forge / Quilt / NeoForge / Vanilla)",
+                 fg="#94a3b8", bg=card_bg, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        self.prof_loader_combo = ttk.Combobox(left, state="readonly", font=("Segoe UI", 10),
+                                              values=["fabric", "forge", "quilt", "neoforge", "vanilla"])
+        self.prof_loader_combo.current(0)
+        self.prof_loader_combo.pack(fill="x", pady=(4, 10))
+
+        tk.Label(left, text="RAM (MB)", fg="#94a3b8", bg=card_bg, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        self.prof_ram_entry = tk.Entry(left, bg="#1d2742", fg="#ffffff", insertbackground="#ffffff",
+                                       relief="flat", bd=6, font=("Segoe UI", 10))
+        self.prof_ram_entry.insert(0, "4096")
+        self.prof_ram_entry.pack(fill="x", pady=(4, 14))
+
+        tk.Button(left, text="+ Profil Oluştur ve Aktif Yap", command=self.create_profile,
                   bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 10, "bold"),
-                  relief="flat", padx=18, pady=9, cursor="hand2").pack(anchor="w")
-        return view
+                  relief="flat", pady=10, cursor="hand2").pack(fill="x")
 
-    # --- GÖRÜNÜM 3: PS5 STORE (MOD MAĞAZASI) ---
-    def _build_store_view(self, parent):
-        view = tk.Frame(parent, bg="#0b071c")
-        card = tk.Frame(view, bg="#120c26", padx=20, pady=18,
-                        highlightthickness=1, highlightbackground="#3b286e")
+        right = tk.Frame(page, bg=card_bg, padx=20, pady=18,
+                         highlightthickness=1, highlightbackground=border_c)
+        right.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
+
+        tk.Label(right, text="KAYITLI PROFİLLER", font=("Segoe UI", 12, "bold"),
+                 fg="#38bdf8", bg=card_bg).pack(anchor="w", pady=(0, 10))
+
+        self.prof_listbox = tk.Listbox(right, bg="#080614", fg="#ffffff", font=("Segoe UI", 10),
+                                       relief="flat", bd=8, selectbackground=self.ps_blue)
+        self.prof_listbox.pack(fill="both", expand=True, pady=(0, 10))
+
+        row = tk.Frame(right, bg=card_bg)
+        row.pack(fill="x")
+        tk.Button(row, text="Aktif Yap", command=self.activate_from_list,
+                  bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 9, "bold"),
+                  relief="flat", pady=9, cursor="hand2").pack(side="left", fill="x", expand=True, padx=(0, 8))
+        tk.Button(row, text="Sil", command=self.delete_from_list,
+                  bg="#7f1d1d", fg="#ffffff", font=("Segoe UI", 9, "bold"),
+                  relief="flat", pady=9, padx=16, cursor="hand2").pack(side="left")
+
+        return page
+
+    def _make_store_page(self, parent, card_bg, border_c):
+        page = tk.Frame(parent, bg=parent["bg"])
+        card = tk.Frame(page, bg=card_bg, padx=20, pady=18,
+                        highlightthickness=1, highlightbackground=border_c)
         card.pack(fill="both", expand=True)
 
-        head = tk.Frame(card, bg="#120c26")
-        head.pack(fill="x", pady=(0, 10))
-        tk.Label(head, text="PLAYSTATION STORE — MOD MAĞAZASI", font=("Segoe UI", 13, "bold"),
-                 fg="#38bdf8", bg="#120c26").pack(side="left")
-        tk.Button(head, text="← Games Ekranı", command=lambda: self.switch_view("games"),
-                  bg="#1e293b", fg="#ffffff", font=("Segoe UI", 9, "bold"),
-                  relief="flat", padx=12, pady=5, cursor="hand2").pack(side="right")
+        tk.Label(card, text="MOD MAĞAZASI (MODRINTH)", font=("Segoe UI", 13, "bold"),
+                 fg="#38bdf8", bg=card_bg).pack(anchor="w", pady=(0, 10))
 
-        s_row = tk.Frame(card, bg="#120c26")
-        s_row.pack(fill="x", pady=(0, 10))
-        self.store_entry = tk.Entry(s_row, bg=self.bg_input, fg="#ffffff", insertbackground="#ffffff",
+        row = tk.Frame(card, bg=card_bg)
+        row.pack(fill="x", pady=(0, 10))
+        self.store_entry = tk.Entry(row, bg="#1d2742", fg="#ffffff", insertbackground="#ffffff",
                                     relief="flat", bd=7, font=("Segoe UI", 10))
         self.store_entry.insert(0, "sodium")
         self.store_entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
         self.store_entry.bind("<Return>", lambda e: self.start_store_search())
 
-        tk.Button(s_row, text="Ara", command=self.start_store_search,
+        tk.Button(row, text="Ara", command=self.start_store_search,
                   bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 9, "bold"),
                   relief="flat", padx=18, pady=7, cursor="hand2").pack(side="left")
 
@@ -680,91 +801,41 @@ class FoxLauncher:
         tk.Button(card, text="Seçili Modu Aktif Profile İndir", command=self.start_store_download,
                   bg=self.accent_green, fg="#ffffff", font=("Segoe UI", 10, "bold"),
                   relief="flat", pady=10, cursor="hand2").pack(fill="x")
-        return view
+        return page
 
-    # --- GÖRÜNÜM 4: PROFİLLER & YENİ PROFİL OLUŞTURMA ---
-    def _build_profiles_view(self, parent):
-        view = tk.Frame(parent, bg="#0b071c")
-        view.columnconfigure(0, weight=1)
-        view.columnconfigure(1, weight=1)
-        view.rowconfigure(0, weight=1)
-
-        left = tk.Frame(view, bg="#120c26", padx=20, pady=18,
-                        highlightthickness=1, highlightbackground="#3b286e")
-        left.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-
-        tk.Label(left, text="YENİ OYUN PROFİLİ OLUŞTUR", font=("Segoe UI", 12, "bold"),
-                 fg="#38bdf8", bg="#120c26").pack(anchor="w", pady=(0, 12))
-
-        tk.Label(left, text="Profil Adı", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        self.prof_name_entry = tk.Entry(left, bg=self.bg_input, fg="#ffffff", insertbackground="#ffffff",
-                                        relief="flat", bd=6, font=("Segoe UI", 10))
-        self.prof_name_entry.insert(0, "PS5 Rift Modpack")
-        self.prof_name_entry.pack(fill="x", pady=(4, 10))
-
-        tk.Label(left, text="Sürüm", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        self.prof_ver_combo = ttk.Combobox(left, state="readonly", font=("Segoe UI", 10))
-        self.prof_ver_combo.pack(fill="x", pady=(4, 10))
-
-        tk.Label(left, text="Loader (Fabric / Forge / Quilt / NeoForge / Vanilla)",
-                 fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        self.prof_loader_combo = ttk.Combobox(left, state="readonly", font=("Segoe UI", 10),
-                                              values=["fabric", "forge", "quilt", "neoforge", "vanilla"])
-        self.prof_loader_combo.current(0)
-        self.prof_loader_combo.pack(fill="x", pady=(4, 10))
-
-        tk.Label(left, text="RAM (MB)", fg="#94a3b8", bg="#120c26", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        self.prof_ram_entry = tk.Entry(left, bg=self.bg_input, fg="#ffffff", insertbackground="#ffffff",
-                                       relief="flat", bd=6, font=("Segoe UI", 10))
-        self.prof_ram_entry.insert(0, "4096")
-        self.prof_ram_entry.pack(fill="x", pady=(4, 14))
-
-        tk.Button(left, text="+ Profil Oluştur ve Aktif Yap", command=self.create_profile,
-                  bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 10, "bold"),
-                  relief="flat", pady=10, cursor="hand2").pack(fill="x")
-
-        right = tk.Frame(view, bg="#120c26", padx=20, pady=18,
-                         highlightthickness=1, highlightbackground="#3b286e")
-        right.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
-
-        tk.Label(right, text="KAYITLI PROFİLLER", font=("Segoe UI", 12, "bold"),
-                 fg="#38bdf8", bg="#120c26").pack(anchor="w", pady=(0, 10))
-
-        self.prof_listbox = tk.Listbox(right, bg="#080614", fg="#ffffff", font=("Segoe UI", 10),
-                                       relief="flat", bd=8, selectbackground=self.ps_blue)
-        self.prof_listbox.pack(fill="both", expand=True, pady=(0, 10))
-
-        row = tk.Frame(right, bg="#120c26")
-        row.pack(fill="x")
-        tk.Button(row, text="Aktif Yap", command=self.activate_from_list,
-                  bg=self.ps_blue, fg="#ffffff", font=("Segoe UI", 9, "bold"),
-                  relief="flat", pady=9, cursor="hand2").pack(side="left", fill="x", expand=True, padx=(0, 8))
-        tk.Button(row, text="Sil", command=self.delete_from_list,
-                  bg="#7f1d1d", fg="#ffffff", font=("Segoe UI", 9, "bold"),
-                  relief="flat", pady=9, padx=16, cursor="hand2").pack(side="left")
-
-        return view
-
-    # --- GÖRÜNÜM 5: KURULU MODLAR ---
-    def _build_mods_view(self, parent):
-        view = tk.Frame(parent, bg="#0b071c")
-        card = tk.Frame(view, bg="#120c26", padx=20, pady=18,
-                        highlightthickness=1, highlightbackground="#3b286e")
+    def _make_mods_page(self, parent, card_bg, border_c):
+        page = tk.Frame(parent, bg=parent["bg"])
+        card = tk.Frame(page, bg=card_bg, padx=20, pady=18,
+                        highlightthickness=1, highlightbackground=border_c)
         card.pack(fill="both", expand=True)
 
-        tk.Label(card, text="AKTİF PROFİL MODLARI", font=("Segoe UI", 12, "bold"),
-                 fg="#38bdf8", bg="#120c26").pack(anchor="w", pady=(0, 10))
+        tk.Label(card, text="KURULU MODLAR", font=("Segoe UI", 12, "bold"),
+                 fg="#38bdf8", bg=card_bg).pack(anchor="w", pady=(0, 10))
 
         self.mods_listbox = tk.Listbox(card, bg="#080614", fg="#86efac", font=("Segoe UI", 10),
                                       relief="flat", bd=8, selectbackground=self.ps_blue)
         self.mods_listbox.pack(fill="both", expand=True, pady=(0, 10))
 
-        tk.Button(card, text="Modları Yenile", command=self.refresh_mods,
-                  bg=self.bg_input, fg="#ffffff", font=("Segoe UI", 9, "bold"),
+        tk.Button(card, text="Yenile", command=self.refresh_mods,
+                  bg="#1d2742", fg="#ffffff", font=("Segoe UI", 9, "bold"),
                   relief="flat", pady=9, cursor="hand2").pack(fill="x")
-        return view
+        return page
 
-    # --- KONTROLCÜ MODU OTOMATİK İNDİRME ---
+    def show_page(self, page_key):
+        if page_key not in self.pages:
+            page_key = "play"
+        self.current_page = page_key
+        for k, f in self.pages.items():
+            f.pack_forget()
+        for k, btn in getattr(self, "nav_buttons", {}).items():
+            btn.config(bg="#1f6feb" if k == page_key else "#21262d", fg="#ffffff")
+        self.pages[page_key].pack(fill="both", expand=True)
+        if self.ps5_mode:
+            self._render_ps5_strip()
+
+    # =========================================================================
+    # KONTROLCÜ MODU OTOMATİK YÜKLEME & PROFİL/MOD İŞLEMLERİ
+    # =========================================================================
     def _ensure_controller_mod(self, game_dir, mc_version, loader):
         if not self.ps5_mode:
             return
@@ -777,7 +848,7 @@ class FoxLauncher:
         os.makedirs(mods_dir, exist_ok=True)
         existing = [f.lower() for f in os.listdir(mods_dir) if f.lower().endswith((".jar", ".jar.disabled"))]
         if any(any(s in fn for s in ("controlify", "midnightcontrols", "controllable")) for fn in existing):
-            self.log("[PS5 MODE] Kontrolcü modu zaten kurulu.")
+            self.log("[PS5 MODE] Kontrolcü modu zaten yüklü.")
             return
 
         for slug in CONTROLLER_MOD_SLUGS:
@@ -795,25 +866,14 @@ class FoxLauncher:
                     out_p = os.path.join(mods_dir, f_info["filename"])
                     with open(out_p, "wb") as f:
                         f.write(self.http.get(f_info["url"], timeout=30).content)
-                    self.log(f"[PS5 MODE] Kontrolcü modu indirildi: {f_info[\x27filename\x27]}")
+                    self.log(f"[PS5 MODE] Kontrolcü modu yüklendi: {f_info[\x27filename\x27]}")
                     return
             except Exception as e:
-                self.log(f"[PS5 MODE] {slug} kontrolünde uyarı: {e}")
+                self.log(f"[PS5 MODE] {slug} kontrol hatası: {e}")
 
-        self.log(f"[PS5 MODE] {mc_version} / {loader_l} için kontrolcü modu kaydı işlendi.")
+        self.log(f"[PS5 MODE] {mc_version} / {loader_l} için uygun kontrolcü modu kaydı işlendi.")
 
-    def toggle_ps5_mode(self):
-        self.ps5_mode = not self.ps5_mode
-        self.config["ps5_mode"] = self.ps5_mode
-        self._save_config()
-        self._apply_theme_mode()
-        if self.ps5_mode:
-            self.log("[PS5 MODE] AÇIK — Mod destekli profiller kontrol ediliyor...")
-            threading.Thread(target=self._sync_controller_mods_all, daemon=True).start()
-        else:
-            self.log("[PS5 MODE] KAPALI.")
-
-    def _sync_controller_mods_all(self):
+    def _sync_controller_mods(self):
         ver = self.version_combo.get().strip() or "1.21.4"
         for p in list(self.profiles):
             loader_l = (p.get("loader") or self.loader_combo.get() or "").lower()
@@ -822,47 +882,15 @@ class FoxLauncher:
         self.root.after(0, self.refresh_profiles)
         self.root.after(0, self.refresh_mods)
 
-    def _apply_theme_mode(self):
-        if self.ps5_mode:
-            self.ps5_btn.config(text="PS5 Mode: AÇIK", bg=self.ps_blue, fg="#ffffff")
-            self._on_resize_bg()
-        else:
-            self.ps5_btn.config(text="PS5 Mode: KAPALI", bg="#1e293b", fg="#cbd5e1")
-            self._bg_photo = None
-            self.bg_canvas.delete("all")
-        self._render_bottom_cards()
-
-    def _render_bottom_cards(self):
-        for w in self.bottom_cards_row.winfo_children():
-            w.destroy()
-
-        card_colors = ["#2563eb", "#7c3aed", "#0d9488", "#d97706", "#e11d48", "#0284c7"]
-        for idx, p in enumerate(self.profiles[:6]):
-            is_act = os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir)
-            bgc = card_colors[idx % len(card_colors)]
-            c = tk.Frame(
-                self.bottom_cards_row, bg=bgc, width=185, height=92,
-                highlightthickness=2 if is_act else 0,
-                highlightbackground="#ffffff", cursor="hand2"
-            )
-            c.pack(side="left", padx=(0, 10))
-            c.pack_propagate(False)
-
-            l1 = tk.Label(c, text=p["name"], font=("Segoe UI", 10, "bold"),
-                          fg="#ffffff", bg=bgc, anchor="w", wraplength=165)
-            l1.pack(fill="x", padx=10, pady=(10, 2))
-
-            info_txt = f"{(p.get(\x27loader\x27) or \x27fabric\x27).upper()} • {p.get(\x27mod_count\x27, 0)} mod"
-            l2 = tk.Label(c, text=info_txt, font=("Segoe UI", 8, "bold"),
-                          fg="#f1f5f9", bg=bgc, anchor="w")
-            l2.pack(fill="x", padx=10)
-
-            for w in (c, l1, l2):
-                w.bind("<Button-1>", lambda e, prof=p: self.select_profile(prof))
+    def _count_mods(self, g_dir):
+        m_dir = os.path.join(g_dir, "mods")
+        if not os.path.isdir(m_dir):
+            return 0
+        return len([f for f in os.listdir(m_dir) if f.lower().endswith((".jar", ".jar.disabled"))])
 
     def refresh_profiles(self):
-        cur_loader = self.loader_combo.get().strip() if hasattr(self, "loader_combo") else "fabric"
-        cur_ver = self.version_combo.get().strip() if hasattr(self, "version_combo") else ""
+        cur_loader = self.loader_combo.get().strip() if hasattr(self, "loader_combo") and self.loader_combo.winfo_exists() else "fabric"
+        cur_ver = self.version_combo.get().strip() if hasattr(self, "version_combo") and self.version_combo.winfo_exists() else ""
 
         self.profiles = [{
             "name": "Standart (.minecraft)",
@@ -888,23 +916,39 @@ class FoxLauncher:
                 except Exception:
                     pass
 
-        self.prof_listbox.delete(0, tk.END)
-        for p in self.profiles:
-            mark = " [AKTİF]" if os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir) else ""
-            self.prof_listbox.insert(tk.END, f"{p[\x27name\x27]} — {(p.get(\x27loader\x27) or \x27fabric\x27)} ({p.get(\x27mod_count\x27, 0)} mod){mark}")
+        if hasattr(self, "prof_listbox") and self.prof_listbox.winfo_exists():
+            self.prof_listbox.delete(0, tk.END)
+            for p in self.profiles:
+                mark = " [AKTİF]" if os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir) else ""
+                self.prof_listbox.insert(tk.END, f"{p[\x27name\x27]} — {(p.get(\x27loader\x27) or \x27fabric\x27)} ({p.get(\x27mod_count\x27, 0)} mod){mark}")
 
         act_p = next((p for p in self.profiles if os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir)), self.profiles[0])
-        self.hero_title.config(text=act_p["name"])
-        self.hero_meta.config(text=f"Loader: {(act_p.get(\x27loader\x27) or \x27fabric\x27).upper()}  •  {act_p.get(\x27mod_count\x27, 0)} Mod  •  PS5 Kontrolcü")
+        if hasattr(self, "hero_title") and self.hero_title.winfo_exists():
+            self.hero_title.config(text=act_p["name"])
+            self.hero_meta.config(text=f"{(act_p.get(\x27loader\x27) or \x27fabric\x27).upper()}  •  {act_p.get(\x27mod_count\x27, 0)} Mod  •  PS5 Kontrolcü")
 
-        self._rebuild_icon_strip()
-        self._render_bottom_cards()
-
-    def _count_mods(self, g_dir):
-        m_dir = os.path.join(g_dir, "mods")
-        if not os.path.isdir(m_dir):
-            return 0
-        return len([f for f in os.listdir(m_dir) if f.lower().endswith((".jar", ".jar.disabled"))])
+        if self.ps5_mode:
+            self._render_ps5_strip()
+            if hasattr(self, "ps5_bottom_cards") and self.ps5_bottom_cards.winfo_exists():
+                for w in self.ps5_bottom_cards.winfo_children():
+                    w.destroy()
+                palette = ["#2563eb", "#7c3aed", "#0d9488", "#d97706", "#e11d48", "#0284c7"]
+                for idx, p in enumerate(self.profiles[:6]):
+                    is_act = os.path.normpath(p["game_dir"]) == os.path.normpath(self.active_game_dir)
+                    bgc = palette[idx % len(palette)]
+                    c = tk.Frame(self.ps5_bottom_cards, bg=bgc, width=185, height=90,
+                                 highlightthickness=2 if is_act else 0,
+                                 highlightbackground="#ffffff", cursor="hand2")
+                    c.pack(side="left", padx=(0, 10))
+                    c.pack_propagate(False)
+                    l1 = tk.Label(c, text=p["name"], font=("Segoe UI", 10, "bold"),
+                                  fg="#ffffff", bg=bgc, anchor="w", wraplength=165)
+                    l1.pack(fill="x", padx=10, pady=(10, 2))
+                    l2 = tk.Label(c, text=f"{(p.get(\x27loader\x27) or \x27fabric\x27).upper()} • {p.get(\x27mod_count\x27, 0)} mod",
+                                  font=("Segoe UI", 8, "bold"), fg="#f1f5f9", bg=bgc, anchor="w")
+                    l2.pack(fill="x", padx=10)
+                    for w in (c, l1, l2):
+                        w.bind("<Button-1>", lambda e, prof=p: self.select_profile(prof))
 
     def select_profile(self, prof):
         self.active_game_dir = prof["game_dir"]
@@ -916,7 +960,6 @@ class FoxLauncher:
         if prof.get("ram_mb"):
             self.ram_entry.delete(0, tk.END)
             self.ram_entry.insert(0, str(prof["ram_mb"]))
-
         self.refresh_profiles()
         self.refresh_mods()
         self.log(f"Profil seçildi: {prof[\x27name\x27]}")
@@ -934,29 +977,26 @@ class FoxLauncher:
             ram = max(1024, int(self.prof_ram_entry.get().strip()))
         except ValueError:
             ram = 4096
-
         if not name or not ver:
             messagebox.showwarning("Uyarı", "Profil adı ve sürüm seçmelisin.")
             return
-
         slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", name).strip("_") or "profil"
         p_dir = os.path.join(self.profiles_root, slug)
         os.makedirs(os.path.join(p_dir, "mods"), exist_ok=True)
         meta = {"name": name, "mc_version": ver, "loader": loader, "ram_mb": ram}
         with open(os.path.join(p_dir, "profile.json"), "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
-
         meta["game_dir"] = p_dir
         meta["is_default"] = False
         self.select_profile(meta)
-        self.log(f"Yeni profil oluşturuldu: {name} ({ver} / {loader})")
-        self.switch_view("games")
+        self.log(f"Profil oluşturuldu: {name} ({ver} / {loader})")
+        self.show_page("play")
 
     def activate_from_list(self):
         sel = self.prof_listbox.curselection()
         if sel:
             self.select_profile(self.profiles[sel[0]])
-            self.switch_view("games")
+            self.show_page("play")
 
     def delete_from_list(self):
         sel = self.prof_listbox.curselection()
@@ -978,9 +1018,10 @@ class FoxLauncher:
         mods_dir = os.path.join(self.active_game_dir, "mods")
         os.makedirs(mods_dir, exist_ok=True)
         self.installed_mods = sorted([f for f in os.listdir(mods_dir) if f.lower().endswith((".jar", ".jar.disabled"))])
-        self.mods_listbox.delete(0, tk.END)
-        for m in self.installed_mods:
-            self.mods_listbox.insert(tk.END, m)
+        if hasattr(self, "mods_listbox") and self.mods_listbox.winfo_exists():
+            self.mods_listbox.delete(0, tk.END)
+            for m in self.installed_mods:
+                self.mods_listbox.insert(tk.END, m)
         self.refresh_profiles()
 
     def _load_versions(self):
@@ -1005,9 +1046,8 @@ class FoxLauncher:
         q = self.store_entry.get().strip()
         ver = self.version_combo.get().strip()
         loader = self.loader_combo.get().strip()
-        if not q:
-            return
-        threading.Thread(target=self._store_search_worker, args=(q, ver, loader), daemon=True).start()
+        if q:
+            threading.Thread(target=self._store_search_worker, args=(q, ver, loader), daemon=True).start()
 
     def _store_search_worker(self, q, ver, loader):
         try:
@@ -1024,7 +1064,7 @@ class FoxLauncher:
                 [self.store_listbox.insert(tk.END, f"{h.get(\x27title\x27)}  —  by {h.get(\x27author\x27)}") for h in self.store_results]
             ))
         except Exception as e:
-            self.log(f"[PS5 STORE] Arama hatası: {e}")
+            self.log(f"[STORE] Arama hatası: {e}")
 
     def start_store_download(self):
         sel = self.store_listbox.curselection()
@@ -1046,13 +1086,12 @@ class FoxLauncher:
             f_info = matched["files"][0]
             mods_dir = os.path.join(self.active_game_dir, "mods")
             os.makedirs(mods_dir, exist_ok=True)
-            out_p = os.path.join(mods_dir, f_info["filename"])
-            with open(out_p, "wb") as f:
+            with open(os.path.join(mods_dir, f_info["filename"]), "wb") as f:
                 f.write(self.http.get(f_info["url"], timeout=30).content)
-            self.log(f"[PS5 STORE] İndirildi: {f_info[\x27filename\x27]}")
+            self.log(f"[STORE] İndirildi: {f_info[\x27filename\x27]}")
             self.root.after(0, self.refresh_mods)
         except Exception as e:
-            self.log(f"[PS5 STORE] İndirme hatası: {e}")
+            self.log(f"[STORE] İndirme hatası: {e}")
 
     def start_launch_thread(self):
         ver = self.version_combo.get().strip()
@@ -1093,14 +1132,15 @@ class FoxLauncher:
         except Exception as e:
             self.log(f"[HATA] {e}")
         finally:
-            self.root.after(0, lambda: self.play_btn.config(state="normal", text="OYUNU BAŞLAT"))
+            self.root.after(0, lambda: self.play_btn.config(state="normal", text="OYUNU BAŞLAT" if self.ps5_mode else "OYNA"))
 
     def log(self, msg):
         def _a():
-            self.log_text.config(state="normal")
-            self.log_text.insert(tk.END, msg + "\\n")
-            self.log_text.see(tk.END)
-            self.log_text.config(state="disabled")
+            if hasattr(self, "log_text") and self.log_text.winfo_exists():
+                self.log_text.config(state="normal")
+                self.log_text.insert(tk.END, msg + "\\n")
+                self.log_text.see(tk.END)
+                self.log_text.config(state="disabled")
         self.root.after(0, _a)
 
     def _check_update(self, manual=False):
@@ -1499,7 +1539,7 @@ class FoxSetupWizard:
         self.log(f"[AYARLAR] Kaydedildi: {cfg_p}")
 
     def _fetch_remote_code(self):
-        headers = {"User-Agent": "FLC-Updater/3.3", "Accept": "application/vnd.github+json"}
+        headers = {"User-Agent": "FLC-Updater/3.4", "Accept": "application/vnd.github+json"}
         urls = []
         for branch in PREFERRED_BRANCHES:
             tree_url = f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/git/trees/{branch}?recursive=1"
